@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini to Notion Fixer v2</title>
+    <style>
+        :root {
+            --bg-color: #f4f4f9;
+            --container-bg: #ffffff;
+            --text-color: #333;
+            --accent-color: #6f42c1;
+            --btn-blue: #007bff;
+            --btn-green: #28a745;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-color: #1a1a1a;
+                --container-bg: #2d2d2d;
+                --text-color: #efefef;
+                --accent-color: #9d70ff;
+            }
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 20px;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+        }
+        h1 { text-align: center; opacity: 0.9; }
+        .container {
+            background: var(--container-bg);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            position: relative;
+        }
+        .btn-auto {
+            position: absolute;
+            top: -60px;
+            right: 0;
+            background-color: var(--accent-color);
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(111, 66, 193, 0.3);
+            transition: transform 0.2s, background 0.2s;
+        }
+        .btn-auto:hover { transform: translateY(-2px); filter: brightness(1.1); }
+        textarea {
+            width: 100%;
+            height: 350px;
+            border: 1px solid rgba(128,128,128,0.3);
+            border-radius: 8px;
+            padding: 15px;
+            font-family: 'Fira Code', 'Cascadia Code', monospace;
+            font-size: 14px;
+            box-sizing: border-box;
+            background: rgba(0,0,0,0.05);
+            color: inherit;
+        }
+        .actions { display: flex; gap: 15px; margin-top: 20px; }
+        .action-btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            color: white;
+            transition: opacity 0.2s;
+        }
+        .btn-convert { background-color: var(--btn-blue); }
+        .btn-copy { background-color: var(--btn-green); }
+        .action-btn:hover { opacity: 0.9; }
+        .status {
+            margin-top: 15px;
+            text-align: center;
+            font-size: 0.95em;
+            font-weight: 600;
+            color: var(--accent-color);
+            height: 24px;
+        }
+    </style>
+
+    <script>
+        // On définit les fonctions immédiatement
+        const languages = ["JavaScript", "JS", "TypeScript", "TS", "Bash", "Shell", "Python", "Yaml", "Yml", "Sql", "Html", "Css", "Json", "Docker", "Php", "C#", "C++"];
+
+        function escapeRegExp(string) {
+            return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        }
+
+        function cleanMarkdown(text) {
+            let result = text;
+            languages.forEach(lang => {
+                const safeLang = escapeRegExp(lang);
+                // Regex améliorée pour capturer le bloc proprement
+                const regex = new RegExp("^" + safeLang + "\\s*\\n+([\\s\\S]+?)(?=\\n\\n|\\n[A-Z][a-z]|\\n#|$)", "gmi");
+                
+                let cleanLang = lang.toLowerCase();
+                if (cleanLang === 'js') cleanLang = 'javascript';
+                if (cleanLang === 'ts') cleanLang = 'typescript';
+                if (cleanLang === 'yml') cleanLang = 'yaml';
+                
+                result = result.replace(regex, "```" + cleanLang + "\n$1\n```");
+            });
+
+            result = result.replace(/\[!(TIP|IMPORTANT|NOTE|WARNING)\]/gi, "> **$1 :**");
+            return result;
+        }
+
+        // On attache explicitement à window pour éviter le "Not Defined"
+        window.autoMagic = async function() {
+            try {
+                const clipboardText = await navigator.clipboard.readText();
+                if (!clipboardText) {
+                    showStatus("❌ Presse-papier vide !");
+                    return;
+                }
+                const fixedText = cleanMarkdown(clipboardText);
+                document.getElementById('input').value = fixedText;
+                await navigator.clipboard.writeText(fixedText);
+                showStatus("⚡ Terminé : Lu, Corrigé, Copié !");
+            } catch (err) {
+                console.error(err);
+                showStatus("❌ Erreur : Cliquez d'abord n'importe où sur la page.");
+            }
+        };
+
+        window.processText = function() {
+            const area = document.getElementById('input');
+            area.value = cleanMarkdown(area.value);
+            showStatus("✨ Formatage local terminé !");
+        };
+
+        window.copyResult = async function() {
+            const text = document.getElementById('input').value;
+            await navigator.clipboard.writeText(text);
+            showStatus("📋 Copié dans le presse-papier !");
+        };
+
+        function showStatus(msg) {
+            const status = document.getElementById('status');
+            status.innerText = msg;
+            setTimeout(() => status.innerText = "", 3500);
+        }
+    </script>
+</head>
+<body>
+
+    <div style="position: relative; margin-top: 60px;">
+        <h1>🚀 Gemini → Notion</h1>
+        <button class="btn-auto" onclick="autoMagic()">⚡ Mode AUTO</button>
+    </div>
+    
+    <div class="container">
+        <textarea id="input" placeholder="Colle ton Markdown ici ou utilise le bouton AUTO..."></textarea>
+        <div class="actions">
+            <button class="action-btn btn-convert" onclick="processText()">✨ Réparer le texte</button>
+            <button class="action-btn btn-copy" onclick="copyResult()">📋 Copier le résultat</button>
+        </div>
+        <div class="status" id="status"></div>
+    </div>
+
+</body>
+</html>

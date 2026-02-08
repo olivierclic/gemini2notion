@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Gemini to Notion Fixer",
+  "version": "1.0",
+  "description": "Corrige le formatage Markdown de Gemini pour Notion.",
+  "permissions": ["clipboardRead", "clipboardWrite"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": "icon.png"
+  }
+}
